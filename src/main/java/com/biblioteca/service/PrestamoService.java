@@ -11,6 +11,7 @@ import com.biblioteca.repository.LibroRepository;
 import com.biblioteca.repository.NotificacionRepository;
 import com.biblioteca.repository.PrestamoRepository;
 import com.biblioteca.repository.UsuarioRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,17 +36,20 @@ public class PrestamoService {
     private final UsuarioRepository usuarioRepository;
     private final NotificacionRepository notificacionRepository;
     private final ReservaService reservaService;
+    private final ApplicationEventPublisher eventos;
 
     public PrestamoService(PrestamoRepository prestamoRepository,
                            LibroRepository libroRepository,
                            UsuarioRepository usuarioRepository,
                            NotificacionRepository notificacionRepository,
-                           ReservaService reservaService) {
+                           ReservaService reservaService,
+                           ApplicationEventPublisher eventos) {
         this.prestamoRepository = prestamoRepository;
         this.libroRepository = libroRepository;
         this.usuarioRepository = usuarioRepository;
         this.notificacionRepository = notificacionRepository;
         this.reservaService = reservaService;
+        this.eventos = eventos;
     }
 
     public List<Prestamo> listar() {
@@ -241,6 +245,6 @@ public class PrestamoService {
         notificacion.setIdUsuario(idUsuario);
         notificacion.setMensaje(mensaje);
         notificacion.setTipo("prestamo");
-        notificacionRepository.save(notificacion);
+        eventos.publishEvent(new NotificacionCreada(notificacionRepository.save(notificacion)));
     }
 }
