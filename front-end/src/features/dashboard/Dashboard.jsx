@@ -1,8 +1,9 @@
 import { genreColor } from "../../utils/format.js";
 import { today, iso, fmtDate, fmtRelative } from "../../utils/dates.js";
 import EmptyState from "../../components/common/EmptyState.jsx";
+import AnimatedNumber from "../../components/common/AnimatedNumber.jsx";
 
-export default function Dashboard({ store, viewer }) {
+export default function Dashboard({ store, viewer, onGoToGenre }) {
   const { libros, usuarios, prestamos, reservas, generos, notificaciones } = store;
 
   const esPersonal = viewer?.rol === "bibliotecario" || viewer?.rol === "administrador";
@@ -30,24 +31,24 @@ export default function Dashboard({ store, viewer }) {
       <div className="stat-grid">
         <div className="card stat-card">
           <div className="stat-label">Libros en catálogo</div>
-          <div className="stat-num">{libros.items.length}</div>
+          <div className="stat-num"><AnimatedNumber value={libros.items.length} /></div>
           <div className="stat-sub">{disponibles} disponibles hoy</div>
         </div>
         <div className="card stat-card">
           <div className="stat-label">{esPersonal ? "Préstamos activos" : "Mis préstamos activos"}</div>
-          <div className="stat-num">{activos}</div>
+          <div className="stat-num"><AnimatedNumber value={activos} /></div>
           <div className={"stat-sub" + (vencidos ? " warn" : "")}>
             {[vencidos ? `${vencidos} vencidos` : "Al día", solicitudes ? `${solicitudes} ${esPersonal ? "por aprobar" : "en espera"}` : null].filter(Boolean).join(" · ")}
           </div>
         </div>
         <div className="card stat-card">
           <div className="stat-label">{esPersonal ? "Reservas pendientes" : "Mis reservas pendientes"}</div>
-          <div className="stat-num">{pendientesReserva}</div>
+          <div className="stat-num"><AnimatedNumber value={pendientesReserva} /></div>
           <div className="stat-sub">{reservas.items.length} en total</div>
         </div>
         <div className="card stat-card">
           <div className="stat-label">{esAdmin ? "Usuarios registrados" : "Notificaciones sin leer"}</div>
-          <div className="stat-num">{esAdmin ? usuarios.items.length : notificaciones.items.filter((n) => !n.leida).length}</div>
+          <div className="stat-num"><AnimatedNumber value={esAdmin ? usuarios.items.length : notificaciones.items.filter((n) => !n.leida).length} /></div>
           <div className="stat-sub">{esAdmin ? `${notificaciones.items.filter((n) => !n.leida).length} notificaciones sin leer` : "Revisa la sección Notificaciones"}</div>
         </div>
       </div>
@@ -55,21 +56,23 @@ export default function Dashboard({ store, viewer }) {
       <div className="card shelf-card">
         <div className="shelf-head">
           <h3>Colección por género</h3>
-          <span className="shelf-hint">Pasa el cursor sobre cada lomo</span>
+          <span className="shelf-hint">Pulsa un lomo para ver ese género</span>
         </div>
         <p className="shelf-lead">La altura de cada libro representa cuántos títulos tienes de ese género.</p>
         <div className="shelf-row">
           {byGenre.map((g, i) => {
             const h = 40 + (g.count / maxCount) * 96;
             return (
-              <div
+              <button
+                type="button"
                 key={g.idGenero}
                 className="spine"
-                tabIndex={0}
+                aria-label={`Ver ${g.count} libros de ${g.nombre}`}
+                onClick={() => onGoToGenre?.(g.idGenero)}
                 style={{ width: 30 + (i % 3) * 6, height: h, background: genreColor(g.idGenero), animationDelay: i * 0.06 + "s" }}
               >
                 <span className="tip">{g.nombre} · {g.count}</span>
-              </div>
+              </button>
             );
           })}
         </div>

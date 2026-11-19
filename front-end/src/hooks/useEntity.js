@@ -1,5 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
 import { readLocal, writeLocal } from "../utils/storage.js";
+import { SEED_VERSION } from "../data/seed.js";
+
+// Recursos públicos cuya última lectura se guarda para el modo sin conexión.
+const CACHEABLES = ["libros", "autores", "generos"];
+let avisoSinConexion = false; // evita tres avisos seguidos (uno por recurso) cuando no hay conexión
 
 /**
  * Hook genérico de CRUD para una entidad de la API.
@@ -17,7 +22,7 @@ import { readLocal, writeLocal } from "../utils/storage.js";
  * @param {boolean} enabled  en modo "live", false evita pedir el recurso (el rol no tiene acceso)
  */
 export function useEntity(name, idField, seed, mode, baseUrl, pushToast, token, onUnauthorized, enabled = true) {
-  const storageKey = "bi_demo_" + name;
+  const storageKey = `bi_demo_v${SEED_VERSION}_${name}`;
   const [items, setItems] = useState(() => readLocal(storageKey, seed));
   const [loading, setLoading] = useState(false);
 
@@ -50,8 +55,17 @@ export function useEntity(name, idField, seed, mode, baseUrl, pushToast, token, 
       if (!res.ok) return await handleHttpError(res);
       const data = await res.json();
       setItems(data);
+      // Copia del catálogo para poder consultarlo sin conexión (solo datos públicos, nunca préstamos ni usuarios).
+      if (CACHEABLES.includes(name)) { writeLocal(`bi_cache_${name}`, data); avisoSinConexion = false; }
     } catch (err) {
-      pushToast("error", `No se pudo cargar ${name} desde el backend (${err.message}).`);
+      // Un TypeError es un fallo de red (sin conexión, servidor caído): si hay copia reciente del catálogo, se usa.
+      const copia = CACHEABLES.includes(name) && err instanceof TypeError ? readLocal(`bi_cache_${name}`, null) : null;
+      if (copia) {
+        setItems(copia);
+        if (!avisoSinConexion) { avisoSinConexion = true; pushToast("info", "Sin conexión con el servidor: se muestra la última copia del catálogo."); }
+      } else {
+        pushToast("error", `No se pudo cargar ${name} desde el backend (${err.message}).`);
+      }
     } finally {
       setLoading(false);
     }

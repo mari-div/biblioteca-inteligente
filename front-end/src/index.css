@@ -171,7 +171,8 @@ select.viewer, select.filter{
 .shelf-lead{color:var(--muted); font-size:13.5px; margin:6px 0 22px;}
 .shelf-row{display:flex; align-items:flex-end; gap:6px; padding:0 4px; min-height:140px;}
 .spine{
-  border-radius:4px 4px 1px 1px; position:relative; cursor:default; flex:none;
+  border-radius:4px 4px 1px 1px; position:relative; cursor:pointer; flex:none; padding:0; border:0; font:inherit; color:inherit;
+  transition:translate .22s var(--ease), filter .22s var(--ease);
   box-shadow:inset -3px 0 6px rgba(0,0,0,.12), inset 2px 0 0 rgba(255,255,255,.10);
   opacity:0; transform:translateY(16px);
   animation:rise .5s var(--ease) forwards;
@@ -182,6 +183,7 @@ select.viewer, select.filter{
   white-space:nowrap; background:var(--ink); color:var(--bg); font-size:11.5px; padding:5px 10px;
   border-radius:8px; opacity:0; pointer-events:none; transition:opacity .12s ease; margin-bottom:6px; z-index:2;
 }
+.spine:hover, .spine:focus-visible{translate:0 -8px; filter:brightness(1.08);}
 .spine:hover .tip, .spine:focus-visible .tip{opacity:1;}
 .shelf-ledge{height:14px; border-radius:0 0 4px 4px; background:linear-gradient(180deg, var(--brass) 0%, var(--brass-deep) 100%);}
 .shelf-ledge-shadow{height:8px; background:linear-gradient(180deg, rgba(0,0,0,.14), transparent);}
@@ -213,9 +215,53 @@ select.viewer, select.filter{
 .book-card{display:flex; flex-direction:column; gap:12px; min-width:0;}
 .book-cover-btn{
   display:block; width:100%; padding:0; border:0; background:none; cursor:pointer; border-radius:8px;
-  transition:transform .28s var(--ease);
+  transform:perspective(800px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--lift,0px));
+  transition:transform .2s var(--ease); will-change:transform;
 }
-.book-card:hover .book-cover-btn{transform:translateY(-4px);}
+.book-card:hover .book-cover-btn{--lift:-4px;}
+
+/* Entrada escalonada de las tarjetas (--i lo pone el componente según su posición). */
+.book-card{animation:card-in .5s var(--ease) backwards; animation-delay:calc(var(--i, 0) * 45ms);}
+@keyframes card-in{from{opacity:0; transform:translateY(18px);}}
+
+/* Esqueletos de carga */
+.skeleton{
+  background:linear-gradient(90deg, var(--surface-2) 0%, color-mix(in srgb, var(--surface-2) 55%, var(--surface)) 50%, var(--surface-2) 100%);
+  background-size:200% 100%; animation:shimmer 1.4s linear infinite; border-radius:8px;
+}
+.skel-cover{aspect-ratio:2/3; border-radius:6px;}
+.skel-line{height:14px; margin-top:12px;}
+.skel-line.short{width:60%;}
+@keyframes shimmer{to{background-position:-200% 0;}}
+
+/* "¿Qué te apetece hoy?" */
+.mood-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:-8px 0 28px;}
+.mood-label{font-size:13px; color:var(--muted); margin-right:4px;}
+.chip{
+  display:inline-flex; align-items:center; gap:7px; min-height:34px; padding:5px 14px; border-radius:var(--radius-pill);
+  border:1px solid var(--line); background:var(--surface); color:var(--text); font:inherit; font-size:13px; font-weight:500; cursor:pointer;
+  transition:background .18s var(--ease), border-color .18s var(--ease), transform .12s var(--ease);
+}
+.chip:hover{border-color:var(--brass);}
+.chip:active{transform:scale(.97);}
+.chip.active{background:var(--brass); border-color:var(--brass); color:var(--on-brass); font-weight:600;}
+.chip-n{font-size:11.5px; opacity:.7;}
+
+/* Sorpréndeme: carta que se voltea */
+.flip-scene{perspective:1000px; width:190px; margin:8px auto 22px;}
+.flip-card{position:relative; aspect-ratio:2/3; transform-style:preserve-3d; transition:transform .8s var(--ease);}
+.flip-card.volteada{transform:rotateY(180deg);}
+.flip-face{position:absolute; inset:0; border-radius:8px; backface-visibility:hidden; -webkit-backface-visibility:hidden;}
+.flip-back{
+  display:flex; align-items:center; justify-content:center; box-shadow:var(--shadow-cover); color:var(--on-brass);
+  background:linear-gradient(160deg, var(--brass), var(--brass-deep)); font-family:var(--font-display); font-size:76px; font-weight:700;
+}
+.flip-front{transform:rotateY(180deg);}
+.flip-front .book-cover{width:100%; height:100%; aspect-ratio:auto;}
+.sorpresa-info{text-align:center; opacity:0; transform:translateY(8px); transition:opacity .4s ease .45s, transform .4s var(--ease) .45s;}
+.sorpresa-info.visible{opacity:1; transform:none;}
+.sorpresa-info h4{font-size:19px; margin-bottom:2px;}
+.sorpresa-info .rec-why{margin-top:12px; text-align:left;}
 .book-info{display:flex; flex-direction:column; gap:3px; min-width:0;}
 .book-title{
   font-family:var(--font-display); font-size:16px; font-weight:600; color:var(--ink); line-height:1.25; text-align:left;
@@ -233,6 +279,13 @@ button.book-title:hover{color:var(--brass-deep);}
 .book-meta{display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px; color:var(--muted); flex-wrap:wrap;}
 .avail{display:flex; align-items:center; gap:6px;}
 .stars{color:var(--brass-deep); display:flex; align-items:center; gap:3px; font-size:12.5px;}
+.rating-link{background:none; border:0; padding:2px 0; cursor:pointer; color:inherit; font:inherit; border-radius:6px;}
+.rating-link:hover{text-decoration:underline; text-underline-offset:3px;}
+.book-more{
+  display:inline-flex; align-items:center; gap:6px; width:fit-content; background:none; border:0; padding:2px 0;
+  font:inherit; font-size:13px; font-weight:600; color:var(--brass-deep); cursor:pointer; border-radius:6px;
+}
+.book-more:hover{text-decoration:underline; text-underline-offset:3px;}
 .book-actions{display:flex; gap:8px; margin-top:2px; align-items:center;}
 .book-actions .btn{flex:1;}
 
@@ -325,6 +378,7 @@ tbody tr:hover{background:var(--surface-2);}
   animation:pop-in .24s var(--ease) both;
 }
 .modal.wide{max-width:720px;}
+.modal.tinted{background-color:var(--surface); background-image:linear-gradient(180deg, color-mix(in srgb, var(--tint) 22%, var(--surface)) 0, var(--surface) 300px);}
 .modal-head{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:20px 24px 14px;}
 .modal-head h3{font-size:20px;}
 .modal-body{padding:6px 24px 22px; overflow-y:auto;}
@@ -456,10 +510,20 @@ tbody tr:hover{background:var(--surface-2);}
   .login-content{margin-top:12px;}
 }
 
+/* ---------- View Transitions: la portada viaja entre la tarjeta y la ficha ---------- */
+::view-transition-group(portada-libro){animation-duration:.5s; animation-timing-function:var(--ease);}
+::view-transition-old(portada-libro), ::view-transition-new(portada-libro){mix-blend-mode:normal; height:100%;}
+::view-transition-old(root), ::view-transition-new(root){animation-duration:.28s;}
+/* Mientras dura la transición el diálogo no usa su propia animación de entrada (taparía la portada compartida). */
+.vt-activa .overlay, .vt-activa .modal{animation:none;}
+
 /* ---------- Movimiento reducido ---------- */
 @media (prefers-reduced-motion: reduce){
   *, *::before, *::after{transition-duration:.01ms !important; scroll-behavior:auto !important;}
   .spine{animation:none; opacity:1; transform:none;}
   .mosaic-col, .login-content, .overlay, .modal, .toast{animation:none;}
-  .book-card:hover .book-cover-btn, .rec-card:hover{transform:none;}
+  .book-card, .skeleton{animation:none;}
+  .book-card:hover .book-cover-btn, .rec-card:hover{--lift:0px; transform:none;}
+  .spine:hover, .spine:focus-visible{translate:none; filter:none;}
+  .flip-card, .sorpresa-info{transition:none;}
 }

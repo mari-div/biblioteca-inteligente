@@ -2,10 +2,28 @@ import { useState } from "react";
 import Modal from "../../components/common/Modal.jsx";
 import Field from "../../components/common/Field.jsx";
 import Icon from "../../components/Icon.jsx";
+import { useInstalar } from "../../hooks/useInstalar.js";
+import { RECORDATORIOS_KEY, recordatoriosSoportados } from "../../hooks/useRecordatorios.js";
+import { writeLocal } from "../../utils/storage.js";
 
-export default function SettingsModal({ mode, setMode, baseUrl, setBaseUrl, onClose, pushToast }) {
+export default function SettingsModal({ mode, setMode, baseUrl, setBaseUrl, onClose, pushToast, recordatorios, setRecordatorios }) {
   const [url, setUrl] = useState(baseUrl);
   const [testing, setTesting] = useState(false);
+  const { puedeInstalar, instalada, instalar } = useInstalar();
+  const permiso = recordatoriosSoportados() ? Notification.permission : "unsupported";
+
+  // Pide permiso al navegador la primera vez; después solo activa o desactiva el aviso.
+  const alternarRecordatorios = async () => {
+    if (recordatorios) { setRecordatorios(false); writeLocal(RECORDATORIOS_KEY, false); return; }
+    const resultado = permiso === "granted" ? "granted" : await Notification.requestPermission();
+    if (resultado === "granted") {
+      setRecordatorios(true);
+      writeLocal(RECORDATORIOS_KEY, true);
+      pushToast("success", "Recordatorios activados: te avisaremos de las devoluciones próximas al abrir la app.");
+    } else {
+      pushToast("error", "El navegador bloqueó los avisos. Puedes permitirlos desde el candado de la barra de direcciones.");
+    }
+  };
 
   const test = async () => {
     setTesting(true);
@@ -53,6 +71,29 @@ export default function SettingsModal({ mode, setMode, baseUrl, setBaseUrl, onCl
       <button className="btn btn-primary" onClick={test} disabled={testing}>
         <Icon name="wifi" size={15} /> {testing ? "Probando..." : "Probar conexión y usar este backend"}
       </button>
+
+      <div className="field" style={{ marginTop: "22px" }}>
+        <label>Esta aplicación en tu dispositivo</label>
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "6px" }}>
+          {instalada ? (
+            <span className="muted">Ya la estás usando como aplicación instalada.</span>
+          ) : (
+            <button className="btn" onClick={instalar} disabled={!puedeInstalar}>
+              <Icon name="plus" size={15} /> Instalar aplicación
+            </button>
+          )}
+          {recordatoriosSoportados() && (
+            <button className={"btn" + (recordatorios ? " btn-primary" : "")} onClick={alternarRecordatorios} aria-pressed={recordatorios}>
+              <Icon name="bell" size={15} /> {recordatorios ? "Recordatorios activados" : "Activar recordatorios de devolución"}
+            </button>
+          )}
+        </div>
+        <div className="hint">
+          {!instalada && !puedeInstalar && "La instalación está disponible en la versión compilada (npm run build) y desde un navegador compatible. "}
+          Los recordatorios avisan de los préstamos que vencen en 2 días o menos, pero solo mientras la aplicación esté abierta.
+          {permiso === "denied" && " El navegador tiene los avisos bloqueados para este sitio."}
+        </div>
+      </div>
 
       <p className="hint" style={{ marginTop: "12px" }}>
         En desarrollo, deja <code>/api</code>: Vite reenvía esas peticiones a tu backend en{" "}

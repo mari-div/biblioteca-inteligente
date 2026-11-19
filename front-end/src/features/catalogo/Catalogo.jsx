@@ -6,22 +6,34 @@ import BookCover from "../../components/common/BookCover.jsx";
 import AvgStars from "../../components/common/AvgStars.jsx";
 import LibroForm from "./LibroForm.jsx";
 import LibroDetailModal from "./LibroDetailModal.jsx";
+import Sorpresa from "./Sorpresa.jsx";
 import PrestamoForm from "../prestamos/PrestamoForm.jsx";
+import { MOODS, coincideMood } from "./moods.js";
 import { genreColor } from "../../utils/format.js";
 import { today, iso, addDays } from "../../utils/dates.js";
+import { conTransicion, esperarImagen, inclinacion } from "../../utils/transitions.js";
 
-export default function Catalogo({ store, viewer, mode, canManage, onManage, pushToast }) {
+const NOMBRE_VT = "portada-libro"; // mismo nombre que la portada grande de LibroDetailModal
+const portadaTarjeta = (id) => document.querySelector(`[data-libro="${id}"] .book-cover`);
+
+export default function Catalogo({ store, viewer, mode, canManage, onManage, pushToast, generoInicial = "todos" }) {
   const { libros, autores, generos, prestamos, reservas, calificaciones, usuarios } = store;
   const [q, setQ] = useState("");
-  const [genFilter, setGenFilter] = useState("todos");
+  const [genFilter, setGenFilter] = useState(generoInicial);
   const [availFilter, setAvailFilter] = useState("todos");
+  const [mood, setMood] = useState(null);
+  const [sorpresa, setSorpresa] = useState(false);
+  const cargando = mode === "live" && libros.loading;
   const [editing, setEditing] = useState(null); // libro | "new" | null
   const [detail, setDetail] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [prestando, setPrestando] = useState(null); // libro que el personal presta a un lector
   const lectores = usuarios.items.filter((u) => u.rol === "lector");
 
-  const filtered = libros.items.filter((l) => {
+  const nombreGenero = (idGenero) => generos.items.find((g) => g.idGenero === idGenero)?.nombre || "";
+
+  // Búsqueda, género y disponibilidad. El ánimo se aplica aparte para que cada chip cuente lo que realmente saldría.
+  const pasaFiltros = (l) => {
     if (genFilter !== "todos" && l.idGenero !== Number(genFilter)) return false;
     if (availFilter === "disp" && !l.disponible) return false;
     if (availFilter === "prest" && l.disponible) return false;
@@ -30,7 +42,33 @@ export default function Catalogo({ store, viewer, mode, canManage, onManage, pus
       if (!l.titulo.toLowerCase().includes(q.toLowerCase()) && !autorNombre.toLowerCase().includes(q.toLowerCase())) return false;
     }
     return true;
-  });
+  };
+  const base = libros.items.filter(pasaFiltros);
+  const moodsConLibros = MOODS
+    .map((m) => ({ ...m, n: base.filter((l) => coincideMood(m, l, nombreGenero(l.idGenero))).length }))
+    .filter((m) => m.n > 0 || m.id === mood);
+
+  // La portada "vuela" de la tarjeta a la ficha (y vuelve al cerrar) con una View Transition.
+  const abrirFicha = (l) => {
+    const el = portadaTarjeta(l.idLibro);
+    if (el) el.style.viewTransitionName = NOMBRE_VT;
+    conTransicion(() => setDetail(l), {
+      antes: () => { if (el) el.style.viewTransitionName = ""; },
+      despues: () => esperarImagen(".modal .book-cover img"),
+    });
+  };
+  const cerrarFicha = () => {
+    const id = detail?.idLibro;
+    let el = null;
+    const t = conTransicion(() => setDetail(null), {
+      despues: () => { el = portadaTarjeta(id); if (el) el.style.viewTransitionName = NOMBRE_VT; },
+    });
+    const limpiar = () => { if (el) el.style.viewTransitionName = ""; };
+    if (t) t.finished.finally(limpiar); else limpiar();
+  };
+
+  const moodActivo = MOODS.find((m) => m.id === mood);
+  const filtered = moodActivo ? base.filter((l) => coincideMood(moodActivo, l, nombreGenero(l.idGenero))) : base;
 
   const saveLibro = async (form) => {
     if (editing === "new") { await libros.create(form); pushToast("success", "Libro agregado al catálogo."); }
@@ -91,6 +129,9 @@ export default function Catalogo({ store, viewer, mode, canManage, onManage, pus
             <option value="disp">Disponibles</option>
             <option value="prest">Prestados</option>
           </select>
+          <button type="button" className="btn" onClick={() => setSorpresa(true)}>
+            <Icon name="sparkles" size={15} /> Sorpréndeme
+          </button>
         </div>
         {canManage && (
           <div className="toolbar">
@@ -102,19 +143,46 @@ export default function Catalogo({ store, viewer, mode, canManage, onManage, pus
         )}
       </div>
 
-      {filtered.length ? (
+      {moodsConLibros.length > 0 && (
+        <div className="mood-row" role="group" aria-label="¿Qué te apetece hoy?">
+          <span className="mood-label">¿Qué te apetece hoy?</span>
+          {moodsConLibros.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className={"chip" + (mood === m.id ? " active" : "")}
+              aria-pressed={mood === m.id}
+              onClick={() => setMood(mood === m.id ? null : m.id)}
+            >
+              {m.label} <span className="chip-n">{m.n}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {cargando ? (
+        <div className="book-grid" aria-busy="true" aria-label="Cargando catálogo">
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} className="book-card skeleton-card" aria-hidden="true">
+              <div className="skeleton skel-cover" />
+              <div className="skeleton skel-line" />
+              <div className="skeleton skel-line short" />
+            </div>
+          ))}
+        </div>
+      ) : filtered.length ? (
         <div className="book-grid">
-          {filtered.map((l) => {
+          {filtered.map((l, i) => {
             const autor = autores.items.find((a) => a.idAutor === l.idAutor);
             const genero = generos.items.find((g) => g.idGenero === l.idGenero);
             return (
-              <article key={l.idLibro} className="book-card">
+              <article key={l.idLibro} className="book-card" data-libro={l.idLibro} style={{ "--i": Math.min(i, 16) }}>
                 {/* La portada y el título abren la ficha: el resto de la tarjeta queda para la acción. */}
-                <button type="button" className="book-cover-btn" aria-label={`Ver ficha de ${l.titulo}`} onClick={() => setDetail(l)}>
+                <button type="button" className="book-cover-btn" aria-label={`Ver ficha de ${l.titulo}`} onClick={() => abrirFicha(l)} {...inclinacion}>
                   <BookCover libro={l} autor={autor?.nombre} />
                 </button>
                 <div className="book-info">
-                  <button type="button" className="book-title" onClick={() => setDetail(l)}>{l.titulo}</button>
+                  <button type="button" className="book-title" onClick={() => abrirFicha(l)}>{l.titulo}</button>
                   <div className="book-author">{autor?.nombre || "Autor desconocido"}</div>
                 </div>
                 {genero && (
@@ -128,8 +196,13 @@ export default function Catalogo({ store, viewer, mode, canManage, onManage, pus
                     <span className={"dot " + (l.disponible ? "on" : "off")} />
                     {l.disponible ? "Disponible" : "Prestado"}
                   </span>
-                  <AvgStars items={calificaciones.items} idLibro={l.idLibro} />
+                  <button type="button" className="rating-link" title="Ver y dejar reseñas" aria-label={`Ver reseñas de ${l.titulo}`} onClick={() => abrirFicha(l)}>
+                    <AvgStars items={calificaciones.items} idLibro={l.idLibro} />
+                  </button>
                 </div>
+                <button type="button" className="book-more" onClick={() => abrirFicha(l)}>
+                  <Icon name="star" size={13} /> Ver ficha y reseñas
+                </button>
                 <div className="book-actions">
                   {l.disponible && canManage ? (
                     <button className="btn btn-sm btn-primary" onClick={() => setPrestando(l)}>Prestar</button>
@@ -157,7 +230,7 @@ export default function Catalogo({ store, viewer, mode, canManage, onManage, pus
         </div>
       ) : (
         <div className="card">
-          <EmptyState title="No hay libros que coincidan" sub="Ajusta la búsqueda o los filtros, o agrega un nuevo libro al catálogo." />
+          <EmptyState title="No hay libros que coincidan" sub="Ajusta la búsqueda, los filtros o el ánimo elegido, o agrega un nuevo libro al catálogo." />
         </div>
       )}
 
@@ -187,7 +260,16 @@ export default function Catalogo({ store, viewer, mode, canManage, onManage, pus
         </Modal>
       )}
 
-      {detail && <LibroDetailModal libro={detail} store={store} viewer={viewer} onClose={() => setDetail(null)} pushToast={pushToast} />}
+      {detail && <LibroDetailModal libro={detail} store={store} viewer={viewer} onClose={cerrarFicha} pushToast={pushToast} />}
+
+      {sorpresa && (
+        <Sorpresa
+          store={store}
+          viewer={viewer}
+          onClose={() => setSorpresa(false)}
+          onVerFicha={(libro) => { setSorpresa(false); setDetail(libro); }}
+        />
+      )}
 
       {confirmDelete && (
         <Modal

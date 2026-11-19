@@ -25,7 +25,7 @@ export const coverSources = (libro, size = "M") => {
  * @param {string} autor  nombre del autor, mejora la búsqueda por título
  * @param {"M"|"L"} size  tamaño que se pide a Open Library
  */
-export default function BookCover({ libro, autor, size = "M", className = "" }) {
+export default function BookCover({ libro, autor, size = "M", className = "", style }) {
   const [failed, setFailed] = useState([]);
   const [porTitulo, setPorTitulo] = useState(null);
 
@@ -44,14 +44,14 @@ export default function BookCover({ libro, autor, size = "M", className = "" }) 
 
   if (!src) {
     return (
-      <div className={"book-cover book-cover-fallback " + className} style={{ background: `linear-gradient(160deg, ${color}, ${color}99)` }} aria-label={`Portada de ${libro.titulo}`}>
+      <div className={"book-cover book-cover-fallback " + className} style={{ background: `linear-gradient(160deg, ${color}, ${color}99)`, ...style }} aria-label={`Portada de ${libro.titulo}`}>
         <span>{libro.titulo}</span>
       </div>
     );
   }
 
   return (
-    <div className={"book-cover " + className}>
+    <div className={"book-cover " + className} style={style}>
       <img
         src={src}
         alt={`Portada de ${libro.titulo}`}

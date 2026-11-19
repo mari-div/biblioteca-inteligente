@@ -14,6 +14,8 @@ import Recomendaciones from "./features/recomendaciones/Recomendaciones.jsx";
 import Notificaciones from "./features/notificaciones/Notificaciones.jsx";
 import { useEntity } from "./hooks/useEntity.js";
 import { useAuth } from "./hooks/useAuth.js";
+import { useRecordatorios, RECORDATORIOS_KEY } from "./hooks/useRecordatorios.js";
+import { useNotificacionesEnVivo } from "./hooks/useNotificacionesEnVivo.js";
 import { readLocal, writeLocal } from "./utils/storage.js";
 import { uid } from "./utils/format.js";
 import { permissions } from "./utils/permissions.js";
@@ -66,6 +68,10 @@ export default function App() {
   }, [auth, pushToast]);
 
   const [tab, setTab] = useState("dashboard");
+  // Género con el que se abre el catálogo cuando llegas desde un lomo del panel.
+  const [generoInicial, setGeneroInicial] = useState("todos");
+  const irA = useCallback((id) => { setGeneroInicial("todos"); setTab(id); }, []);
+  const irAGenero = useCallback((idGenero) => { setGeneroInicial(String(idGenero)); setTab("catalogo"); }, []);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [catalogMgrOpen, setCatalogMgrOpen] = useState(false);
 
@@ -99,6 +105,25 @@ export default function App() {
   const canManagePrestamos = permissions.gestionarPrestamos(viewer?.rol);
   const canManageReservas = permissions.gestionarReservas(viewer?.rol);
   const canSeeAll = permissions.verTodosLosRegistros(viewer?.rol);
+
+  // Avisos en vivo (solo con el backend real y sesión iniciada): cuando llega una notificación, se muestra al
+  // instante y se vuelven a leer los datos que pudo cambiar (un préstamo aprobado, una reserva lista...).
+  useNotificacionesEnVivo({
+    activo: mode === "live",
+    baseUrl,
+    token: auth.token,
+    onNueva: (n) => {
+      pushToast("info", n.mensaje || "Tienes una notificación nueva.");
+      notificaciones.refresh();
+      prestamos.refresh();
+      reservas.refresh();
+      libros.refresh();
+    },
+  });
+
+  // Recordatorios de devolución del navegador (se activan en "Conexión y datos").
+  const [recordatorios, setRecordatorios] = useState(() => readLocal(RECORDATORIOS_KEY, false));
+  useRecordatorios({ prestamos: prestamos.items, libros: libros.items, viewer, activo: recordatorios });
 
   // Un lector solo ve lo suyo; el personal de biblioteca ve todo.
   const propios = (entity) => ({ ...entity, items: entity.items.filter((x) => x.idUsuario === viewer?.idUsuario) });
@@ -141,7 +166,7 @@ export default function App() {
   return (
     <>
       <div className="app-shell">
-        <Sidebar navItems={navItems} tab={tab} setTab={setTab} mode={mode} onOpenSettings={() => setSettingsOpen(true)} />
+        <Sidebar navItems={navItems} tab={tab} setTab={irA} mode={mode} onOpenSettings={() => setSettingsOpen(true)} />
 
         <div className="main">
           <Topbar
@@ -159,9 +184,9 @@ export default function App() {
           />
 
           <div className="content">
-            {tab === "dashboard" && <Dashboard store={store} viewer={viewer} />}
+            {tab === "dashboard" && <Dashboard store={store} viewer={viewer} onGoToGenre={irAGenero} />}
             {tab === "catalogo" && (
-              <Catalogo store={store} viewer={viewer} mode={mode} canManage={canManageCatalogo} onManage={() => setCatalogMgrOpen(true)} pushToast={pushToast} />
+              <Catalogo store={store} viewer={viewer} mode={mode} canManage={canManageCatalogo} onManage={() => setCatalogMgrOpen(true)} pushToast={pushToast} generoInicial={generoInicial} />
             )}
             {tab === "usuarios" && <Usuarios store={store} pushToast={pushToast} />}
             {tab === "prestamos" && <Prestamos store={store} viewer={viewer} canManage={canManagePrestamos} pushToast={pushToast} />}
@@ -173,7 +198,7 @@ export default function App() {
       </div>
 
       {settingsOpen && (
-        <SettingsModal mode={mode} setMode={setMode} baseUrl={baseUrl} setBaseUrl={setBaseUrl} onClose={() => setSettingsOpen(false)} pushToast={pushToast} />
+        <SettingsModal mode={mode} setMode={setMode} baseUrl={baseUrl} setBaseUrl={setBaseUrl} onClose={() => setSettingsOpen(false)} pushToast={pushToast} recordatorios={recordatorios} setRecordatorios={setRecordatorios} />
       )}
       {catalogMgrOpen && <CatalogManagerModal store={store} onClose={() => setCatalogMgrOpen(false)} />}
 
