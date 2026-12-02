@@ -2,6 +2,8 @@ package com.biblioteca.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +17,9 @@ import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(RecursoNoEncontradoException.class)
     public ResponseEntity<ErrorResponse> manejarRecursoNoEncontrado(
@@ -46,6 +51,11 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> manejarIntegridadDatos(
             DataIntegrityViolationException ex,
             HttpServletRequest request) {
+
+        logger.warn(
+                "Conflicto de integridad de datos en la ruta: {}",
+                request.getRequestURI()
+        );
 
         return construir(
                 HttpStatus.CONFLICT,
@@ -114,11 +124,17 @@ public class GlobalExceptionHandler {
         );
     }
 
-    // Manejo de errores inesperados del servidor.
+    // Manejo y registro de errores inesperados del servidor.
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> manejarErrorInterno(
             Exception ex,
             HttpServletRequest request) {
+
+        logger.error(
+                "Error inesperado en la ruta: {}",
+                request.getRequestURI(),
+                ex
+        );
 
         return construir(
                 HttpStatus.INTERNAL_SERVER_ERROR,
@@ -145,5 +161,4 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(estado).body(cuerpo);
     }
 }
-
 
