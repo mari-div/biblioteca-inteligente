@@ -114,6 +114,20 @@ public class GlobalExceptionHandler {
         );
     }
 
+    // Manejo de errores inesperados del servidor.
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> manejarErrorInterno(
+            Exception ex,
+            HttpServletRequest request) {
+
+        return construir(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Error interno del servidor",
+                "Ocurrió un error inesperado al procesar la solicitud",
+                request
+        );
+    }
+
     private ResponseEntity<ErrorResponse> construir(
             HttpStatus estado,
             String error,
