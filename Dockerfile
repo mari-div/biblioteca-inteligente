@@ -11,12 +11,25 @@ WORKDIR /app
 # mientras pom.xml no cambie, y los builds siguientes son mucho más rápidos.
 COPY mvnw pom.xml ./
 COPY .mvn .mvn
-RUN chmod +x mvnw && ./mvnw -B -q dependency:go-offline
+# Maven Central a veces corta las descargas a los runners compartidos (429 / "Failed to fetch"):
+# se reintenta con espera creciente antes de dar el build por fallido.
+ENV MAVEN_ARGS="-B -q -Daether.connector.http.retryHandler.count=5"
+RUN chmod +x mvnw \
+    && for intento in 1 2 3 4 5; do \
+         ./mvnw dependency:go-offline && break; \
+         [ "$intento" = 5 ] && exit 1; \
+         echo "Descarga fallida (intento $intento), reintentando..."; sleep $((intento * 15)); \
+       done
 
 # Después el código. Las pruebas se ejecutan en el pipeline (Jenkins / GitHub Actions),
 # aquí solo se empaqueta.
 COPY src src
-RUN ./mvnw -B -q package -DskipTests && cp target/*.jar app.jar
+RUN for intento in 1 2 3; do \
+         ./mvnw package -DskipTests && break; \
+         [ "$intento" = 3 ] && exit 1; \
+         sleep $((intento * 15)); \
+       done \
+    && cp target/*.jar app.jar
 
 # ---------- Etapa 2: ejecución ----------
 FROM eclipse-temurin:21-jre-jammy AS runtime
