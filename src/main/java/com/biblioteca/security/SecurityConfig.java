@@ -1,5 +1,6 @@
 package com.biblioteca.security;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -95,7 +96,11 @@ public class SecurityConfig {
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
+                        // Un flujo SSE se autoriza al abrirse; su redistribución asíncrona posterior no trae el token otra vez.
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
+                        // Estado del servicio (solo "UP"/"DOWN", sin detalles): lo consulta el healthcheck de Docker
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
 
                         // Catálogo: lectura para cualquier autenticado, escritura solo para staff
                         .requestMatchers(HttpMethod.GET, "/api/libros/**", "/api/autores/**", "/api/generos/**")

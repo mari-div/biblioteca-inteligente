@@ -22,9 +22,10 @@ export default function LibroDetailModal({ libro, store, viewer, onClose, pushTo
   };
 
   return (
-    <Modal title={libro.titulo} onClose={onClose} wide>
+    <Modal title={libro.titulo} onClose={onClose} wide tint={genreColor(libro.idGenero)}>
       <div className="book-detail-head">
-        <BookCover libro={libro} autor={autor?.nombre} size="L" className="book-cover-lg" />
+        {/* El nombre de transición lo comparte con la portada de la tarjeta: ver Catalogo.jsx. */}
+        <BookCover libro={libro} autor={autor?.nombre} size="L" className="book-cover-lg" style={{ viewTransitionName: "portada-libro" }} />
         <div>
           <div className="detail-tags">
             <span className="genre-badge" style={{ background: genreColor(libro.idGenero) + "22" }}>

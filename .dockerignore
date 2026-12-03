@@ -1,0 +1,19 @@
+# Lo que NO entra en el contexto de construcción de la imagen del backend.
+# Menos archivos = builds más rápidos y ningún secreto dentro de la imagen.
+target/
+front-end/
+capturas/
+scripts/
+.git/
+.github/
+.idea/
+.vscode/
+*.iml
+*.log
+.env
+.env.*
+application-local.properties
+Jenkinsfile
+docker-compose*.yml
+README.md
+HELP.md

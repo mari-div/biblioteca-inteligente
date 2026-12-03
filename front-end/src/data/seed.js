@@ -66,7 +66,48 @@ export const seedCalificaciones = [
   { idCalificacion: 5, idUsuario: 4, idLibro: 11, puntuacion: 5, comentario: "Cambió la forma en la que veo la historia humana.", fecha: iso(addDays(today, -11)) },
   { idCalificacion: 6, idUsuario: 5, idLibro: 9, puntuacion: 5, comentario: "Ciencia ficción con una idea central brillante.", fecha: iso(addDays(today, -7)) },
   { idCalificacion: 7, idUsuario: 3, idLibro: 12, puntuacion: 4, comentario: "Provocador, deja mucho para pensar.", fecha: iso(addDays(today, -3)) },
+  // Reseñas de ejemplo para que cada libro tenga opiniones: [idUsuario, idLibro, puntuación, comentario, días atrás].
+  ...[
+    [4, 1, 4, "Al principio me perdí con los nombres repetidos, pero vale cada página.", 22],
+    [2, 2, 5, "Una historia de amor que no envejece.", 30],
+    [5, 2, 4, "Prosa preciosa, de ritmo pausado.", 16],
+    [4, 2, 3, "Hermosa, aunque se me hizo lenta en la mitad.", 9],
+    [3, 3, 5, "Allende cuenta generaciones enteras con una ternura brutal.", 27],
+    [2, 3, 4, "Los personajes femeninos son inolvidables.", 13],
+    [5, 3, 5, "La releo cada pocos años y siempre encuentro algo nuevo.", 6],
+    [5, 4, 5, "Cada cuento es un laberinto distinto. Genial.", 19],
+    [2, 4, 4, "Hay que leerlo con lápiz en mano.", 8],
+    [4, 5, 5, "Solo «El Aleph» ya justifica el libro.", 21],
+    [2, 5, 4, "Breve, denso y fascinante.", 12],
+    [3, 5, 4, "Borges en su mejor versión.", 4],
+    [3, 6, 4, "Una novela que te deja pensando varios días.", 15],
+    [5, 6, 3, "Muy buena, aunque la estructura exige mucha atención.", 2],
+    [5, 7, 4, "Larga y exigente, pero retrata una época como pocas.", 17],
+    [3, 7, 3, "Me costó entrar; el final lo compensa.", 7],
+    [1, 8, 5, "Perfecta para empezar con la fantasía. Me enamoré de Terramar.", 24],
+    [2, 8, 4, "Sencilla en apariencia, profunda en el fondo.", 14],
+    [4, 8, 5, "El sistema de magia basado en nombres es genial.", 5],
+    [1, 9, 5, "Una de las mejores ideas de la ciencia ficción.", 10],
+    [3, 9, 4, "Lenta al inicio, devastadora al final.", 3],
+    [5, 10, 5, "Te obliga a cuestionar cómo organizamos la sociedad.", 20],
+    [3, 10, 4, "Muy buena, aunque más reflexiva que aventurera.", 11],
+    [3, 11, 4, "Entretenido y muy bien contado, aunque simplifica algunas cosas.", 26],
+    [2, 11, 5, "Imposible dejarlo.", 1],
+    [4, 12, 4, "Menos redondo que Sapiens, pero provoca debate.", 9],
+    [2, 12, 3, "Interesante, aunque algo especulativo para mi gusto.", 5],
+    [3, 13, 4, "Útil para entender el mundo de hoy.", 18],
+    [5, 13, 4, "Claro y muy actual.", 8],
+    [4, 13, 3, "Más disperso que sus otros libros.", 3],
+    [2, 14, 5, "Eva Luna cuenta historias para sobrevivir y uno no quiere que termine.", 23],
+    [3, 14, 4, "Muy entretenida, con humor y ternura.", 12],
+  ].map(([idUsuario, idLibro, puntuacion, comentario, dias], i) => ({
+    idCalificacion: 8 + i, idUsuario, idLibro, puntuacion, comentario, fecha: iso(addDays(today, -dias)),
+  })),
 ];
+
+// Súbela cuando cambies los datos de ejemplo: el modo demostración guarda sus datos en el navegador
+// y, sin esto, quien ya lo usó seguiría viendo los datos antiguos.
+export const SEED_VERSION = 2;
 
 export const seedNotificaciones = [
   { idNotificacion: 1, idUsuario: 1, mensaje: "Tu préstamo de 'El amor en los tiempos del cólera' vence en 2 días.", tipo: "recordatorio", fecha: iso(addDays(today, -1)), leida: false },

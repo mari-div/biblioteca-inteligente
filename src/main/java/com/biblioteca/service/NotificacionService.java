@@ -3,6 +3,7 @@ package com.biblioteca.service;
 import com.biblioteca.exception.RecursoNoEncontradoException;
 import com.biblioteca.model.Notificacion;
 import com.biblioteca.repository.NotificacionRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -12,9 +13,11 @@ import java.util.Optional;
 public class NotificacionService {
 
     private final NotificacionRepository notificacionRepository;
+    private final ApplicationEventPublisher eventos;
 
-    public NotificacionService(NotificacionRepository notificacionRepository) {
+    public NotificacionService(NotificacionRepository notificacionRepository, ApplicationEventPublisher eventos) {
         this.notificacionRepository = notificacionRepository;
+        this.eventos = eventos;
     }
 
     public List<Notificacion> listar() {
@@ -26,7 +29,9 @@ public class NotificacionService {
     }
 
     public Notificacion guardar(Notificacion notificacion) {
-        return notificacionRepository.save(notificacion);
+        Notificacion guardada = notificacionRepository.save(notificacion);
+        eventos.publishEvent(new NotificacionCreada(guardada));
+        return guardada;
     }
 
     public Notificacion actualizar(Long id, Notificacion notificacion) {

@@ -34,6 +34,13 @@ public class UsuarioActual {
         }
     }
 
+    /** Id del usuario dueño del token de la petición. */
+    public Long idDe(Authentication authentication) {
+        return usuarioRepository.findByEmail(authentication.getName())
+                .map(Usuario::getIdUsuario)
+                .orElseThrow(() -> new AccessDeniedException("El usuario del token ya no existe"));
+    }
+
     public boolean esPersonal(Authentication authentication) {
         for (GrantedAuthority autoridad : authentication.getAuthorities()) {
             String rol = autoridad.getAuthority();
