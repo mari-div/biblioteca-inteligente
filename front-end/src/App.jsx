@@ -121,6 +121,12 @@ export default function App() {
       reservas.refresh();
       libros.refresh();
     },
+    // Otro usuario cambió una lista compartida: se vuelve a pedir solo esa (prestar o devolver también cambia libros).
+    onCambio: (lista) => {
+      const porLista = { prestamos, reservas, libros, autores, generos, calificaciones };
+      porLista[lista]?.refresh();
+      if (lista === "prestamos" || lista === "reservas") libros.refresh();
+    },
   });
 
   // Recordatorios de devolución del navegador (se activan en "Conexión y datos").
