@@ -67,6 +67,15 @@ public class NotificacionStream {
         }
     }
 
+    /**
+     * Avisa a todas las conexiones abiertas de que una lista ("prestamos", "reservas"...) cambió, para que
+     * cada pantalla la vuelva a pedir. Solo viaja el nombre de la lista, ningún dato.
+     */
+    public void publicarCambio(String lista) {
+        conexiones.forEach((idUsuario, destino) -> destino.forEach(emisor ->
+                enviar(idUsuario, emisor, SseEmitter.event().name("cambio").data(lista))));
+    }
+
     /** Un comentario cada 20 s mantiene viva la conexión frente a proxys y balanceadores que cortan las inactivas. */
     @Scheduled(fixedRate = 20_000)
     public void latido() {

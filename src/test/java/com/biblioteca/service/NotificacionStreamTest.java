@@ -1,7 +1,10 @@
 package com.biblioteca.service;
 
+import com.biblioteca.model.Libro;
 import com.biblioteca.model.Notificacion;
 import com.biblioteca.model.Usuario;
+import com.biblioteca.repository.CalificacionRepository;
+import com.biblioteca.repository.LibroRepository;
 import com.biblioteca.repository.NotificacionRepository;
 import com.biblioteca.repository.UsuarioRepository;
 import com.biblioteca.security.JwtService;
@@ -11,11 +14,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -44,6 +49,12 @@ class NotificacionStreamTest {
 
     @Autowired
     private NotificacionStream notificacionStream;
+
+    @Autowired
+    private LibroRepository libroRepository;
+
+    @Autowired
+    private CalificacionRepository calificacionRepository;
 
     private Usuario ana;
     private Usuario beto;
@@ -85,6 +96,37 @@ class NotificacionStreamTest {
                 .contains("event:notificacion")
                 .contains("Tu solicitud fue aprobada")
                 .doesNotContain("Aviso privado de otro usuario");
+    }
+
+    @Test
+    void cuandoOtroUsuarioCambiaUnaListaLlegaUnAvisoDeCambioSinDatos() throws Exception {
+        Libro libro = new Libro();
+        libro.setTitulo("Libro del aviso de cambio");
+        libro = libroRepository.save(libro);
+        try {
+            MvcResult flujo = mockMvc.perform(get("/api/notificaciones/stream")
+                            .header("Authorization", "Bearer " + jwtService.generarToken(ana)))
+                    .andExpect(request().asyncStarted())
+                    .andReturn();
+
+            mockMvc.perform(post("/api/calificaciones")
+                            .header("Authorization", "Bearer " + jwtService.generarToken(beto))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"idUsuario\":" + beto.getIdUsuario() + ",\"idLibro\":" + libro.getIdLibro()
+                                    + ",\"puntuacion\":4,\"comentario\":\"Reseña privada de Beto\"}"))
+                    .andExpect(status().isOk());
+
+            assertThat(flujo.getResponse().getContentAsString())
+                    .contains("event:cambio")
+                    .contains("data:calificaciones")
+                    .doesNotContain("Reseña privada de Beto");
+        } finally {
+            Long idLibro = libro.getIdLibro();
+            calificacionRepository.findAll().stream()
+                    .filter(c -> idLibro.equals(c.getIdLibro()))
+                    .forEach(calificacionRepository::delete);
+            libroRepository.delete(libro);
+        }
     }
 
     private Notificacion nueva(Usuario destinatario, String mensaje) {
