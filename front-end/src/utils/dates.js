@@ -1,6 +1,9 @@
 export const today = new Date();
 
-export const iso = (d) => d.toISOString().slice(0, 10);
+// Fecha "AAAA-MM-DD" según el calendario local. toISOString() daría la fecha en UTC: en Perú, a partir
+// de las 19:00 ya sería "mañana" y los plazos saldrían con un día de diferencia.
+export const iso = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 export const addDays = (d, n) => {
   const c = new Date(d);

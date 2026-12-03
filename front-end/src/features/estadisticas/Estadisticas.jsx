@@ -1,5 +1,5 @@
 import { genreColor } from "../../utils/format.js";
-import { today } from "../../utils/dates.js";
+import { today, iso } from "../../utils/dates.js";
 import { diasEntre } from "../prestamos/SeguimientoPrestamo.jsx";
 import AnimatedNumber from "../../components/common/AnimatedNumber.jsx";
 import EmptyState from "../../components/common/EmptyState.jsx";
@@ -13,7 +13,7 @@ const MESES = 6;
  */
 export default function Estadisticas({ store }) {
   const { prestamos, libros, generos } = store;
-  const hoy = today.toISOString().slice(0, 10);
+  const hoy = iso(today);
 
   // Solo cuentan los préstamos que llegaron a entregarse (no las solicitudes pendientes ni las rechazadas).
   const reales = prestamos.items.filter((p) => p.estado === "activo" || p.estado === "devuelto");
