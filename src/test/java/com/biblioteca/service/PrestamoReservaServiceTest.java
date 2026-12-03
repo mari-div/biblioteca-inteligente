@@ -153,6 +153,16 @@ class PrestamoReservaServiceTest {
         assertThrows(ReglaNegocioException.class, () -> prestamoService.devolver(prestamo.getIdPrestamo()));
     }
 
+    @Test
+    void alDevolverSeGuardaElDiaRealDeEntrega() {
+        Prestamo prestamo = prestamoService.registrar(prestamo(lola, libro));
+        assertNull(prestamo.getFechaEntrega());
+
+        Prestamo devuelto = prestamoService.devolver(prestamo.getIdPrestamo());
+
+        assertEquals(LocalDate.now(), devuelto.getFechaEntrega());
+    }
+
     private Usuario usuario(String nombre, String email) {
         Usuario usuario = new Usuario();
         usuario.setNombre(nombre);

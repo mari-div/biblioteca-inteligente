@@ -47,8 +47,16 @@ export const seedPrestamos = [
   { idPrestamo: 1, idUsuario: 1, idLibro: 2, fechaPrestamo: iso(addDays(today, -20)), fechaDevolucion: iso(addDays(today, -6)), estado: "activo" },
   { idPrestamo: 2, idUsuario: 2, idLibro: 6, fechaPrestamo: iso(addDays(today, -10)), fechaDevolucion: iso(addDays(today, 4)), estado: "activo" },
   { idPrestamo: 3, idUsuario: 4, idLibro: 10, fechaPrestamo: iso(addDays(today, -8)), fechaDevolucion: iso(addDays(today, 6)), estado: "activo" },
-  { idPrestamo: 4, idUsuario: 1, idLibro: 1, fechaPrestamo: iso(addDays(today, -40)), fechaDevolucion: iso(addDays(today, -26)), estado: "devuelto" },
-  { idPrestamo: 5, idUsuario: 3, idLibro: 11, fechaPrestamo: iso(addDays(today, -30)), fechaDevolucion: iso(addDays(today, -16)), estado: "devuelto" },
+  { idPrestamo: 4, idUsuario: 1, idLibro: 1, fechaPrestamo: iso(addDays(today, -40)), fechaDevolucion: iso(addDays(today, -26)), fechaEntrega: iso(addDays(today, -28)), estado: "devuelto" },
+  { idPrestamo: 5, idUsuario: 3, idLibro: 11, fechaPrestamo: iso(addDays(today, -30)), fechaDevolucion: iso(addDays(today, -16)), fechaEntrega: iso(addDays(today, -16)), estado: "devuelto" },
+  { idPrestamo: 6, idUsuario: 2, idLibro: 1, fechaPrestamo: iso(addDays(today, -150)), fechaDevolucion: iso(addDays(today, -136)), fechaEntrega: iso(addDays(today, -137)), estado: "devuelto" },
+  { idPrestamo: 7, idUsuario: 4, idLibro: 3, fechaPrestamo: iso(addDays(today, -120)), fechaDevolucion: iso(addDays(today, -106)), fechaEntrega: iso(addDays(today, -101)), estado: "devuelto" },
+  { idPrestamo: 8, idUsuario: 1, idLibro: 6, fechaPrestamo: iso(addDays(today, -95)), fechaDevolucion: iso(addDays(today, -81)), fechaEntrega: iso(addDays(today, -83)), estado: "devuelto" },
+  { idPrestamo: 9, idUsuario: 3, idLibro: 2, fechaPrestamo: iso(addDays(today, -70)), fechaDevolucion: iso(addDays(today, -56)), fechaEntrega: iso(addDays(today, -55)), estado: "devuelto" },
+  { idPrestamo: 10, idUsuario: 2, idLibro: 1, fechaPrestamo: iso(addDays(today, -62)), fechaDevolucion: iso(addDays(today, -48)), fechaEntrega: iso(addDays(today, -44)), estado: "devuelto" },
+  { idPrestamo: 11, idUsuario: 4, idLibro: 5, fechaPrestamo: iso(addDays(today, -50)), fechaDevolucion: iso(addDays(today, -36)), fechaEntrega: iso(addDays(today, -38)), estado: "devuelto" },
+  { idPrestamo: 12, idUsuario: 1, idLibro: 10, fechaPrestamo: iso(addDays(today, -45)), fechaDevolucion: iso(addDays(today, -31)), fechaEntrega: iso(addDays(today, -31)), estado: "devuelto" },
+  { idPrestamo: 13, idUsuario: 3, idLibro: 1, fechaPrestamo: iso(addDays(today, -33)), fechaDevolucion: iso(addDays(today, -19)), fechaEntrega: iso(addDays(today, -21)), estado: "devuelto" },
 ];
 
 export const seedReservas = [

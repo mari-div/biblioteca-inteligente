@@ -231,6 +231,7 @@ public class PrestamoService {
 
     private void marcarDevuelto(Prestamo prestamo) {
         prestamo.setEstado(DEVUELTO);
+        prestamo.setFechaEntrega(LocalDate.now());
         libroRepository.findById(prestamo.getIdLibro()).ifPresent(reservaService::liberarLibro);
     }
 
