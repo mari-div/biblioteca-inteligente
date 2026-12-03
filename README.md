@@ -146,6 +146,28 @@ Resolverlo requiere un canal compartido entre réplicas (por ejemplo Redis Pub/S
   The file cannot be accessed by the system"**: quedaron sockets de una sesión anterior. Cierra Docker Desktop,
   renombra `%LOCALAPPDATA%\Docker\run` y `%LOCALAPPDATA%\docker-secrets-engine` y vuelve a abrirlo.
 
+### Despliegue continuo con Jenkins
+
+El `Jenkinsfile` hace el ciclo completo en cada cambio de `main`:
+
+1. **Backend**: `mvnw verify` (compila y pasa las pruebas).
+2. **Frontend**: `npm ci`, lint y build.
+3. **Imágenes Docker**: construye `biblioteca-inteligente/backend` y `/frontend` etiquetadas con el número de build.
+4. **Desplegar**: `docker compose up -d --no-build --wait` con esas imágenes. Reemplaza los contenedores del
+   backend y del frontend, deja intacta la base de datos (volumen) y espera a que todo esté `healthy`.
+   Si algo no arranca, la etapa falla.
+
+Jenkins revisa GitHub cada 5 minutos (`pollSCM`), así que un merge a `main` se despliega solo, sin pulsar nada.
+Si falla una etapa anterior, no se despliega y sigue en marcha la versión anterior.
+
+**Configuración (una sola vez).** Las contraseñas no están en Git. Jenkins las lee de una credencial:
+
+1. Jenkins → *Administrar Jenkins* → *Credentials* → *System* → *Global credentials* → *Add Credentials*.
+2. *Kind*: **Secret file**. *File*: tu archivo `.env`. *ID*: **`biblioteca-env`**. Guardar.
+
+Sin esa credencial el pipeline sigue probando y construyendo, pero omite el despliegue y queda en amarillo
+(*unstable*). El agente de Jenkins necesita Docker en marcha; si no lo tiene, omite imágenes y despliegue.
+
 ---
 
 ## Desarrollo sin Docker
@@ -162,9 +184,8 @@ guardados en el navegador.
 
 ## Pruebas e integración continua
 
-- `./mvnw verify`: 41 pruebas (servicios, reglas de préstamos y reservas, seguridad por rol, SSE) sobre H2.
+- `./mvnw verify`: 42 pruebas (servicios, reglas de préstamos y reservas, seguridad por rol, SSE) sobre H2.
 - `cd front-end && npm run lint && npm run build`.
-- **Jenkins** (`Jenkinsfile`): etapas *Backend* (pruebas), *Frontend* (lint y build) e *Imágenes Docker*
-  (construye `biblioteca-inteligente/backend` y `/frontend` etiquetadas con el número de build; se omite si
-  el agente no tiene Docker).
+- **Jenkins** (`Jenkinsfile`): pruebas, lint y build, imágenes Docker y despliegue automático
+  (ver "Despliegue continuo con Jenkins").
 - **GitHub Actions** (`.github/workflows/ci.yml`): backend, frontend y construcción de las imágenes Docker en cada push y pull request a `main`.
