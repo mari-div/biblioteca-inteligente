@@ -19,6 +19,7 @@ const PATHS = {
   check: <path d="M4 12l5 5L20 6" />,
   wifi: <><path d="M2 8.5a15 15 0 0 1 20 0" /><path d="M5.5 12a10 10 0 0 1 13 0" /><path d="M9 15.5a5 5 0 0 1 6 0" /><circle cx="12" cy="19" r="1" /></>,
   server: <><rect x="3" y="4" width="18" height="6" rx="1" /><rect x="3" y="14" width="18" height="6" rx="1" /><path d="M7 7h.01M7 17h.01" /></>,
+  chart: <><path d="M4 20h16" /><path d="M7 16v-5M12 16V6M17 16v-8" /></>,
   mail: <><rect x="3" y="5" width="18" height="14" rx="1.5" /><path d="M4 6l8 7 8-7" /></>,
 };
 

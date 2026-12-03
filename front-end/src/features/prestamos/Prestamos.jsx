@@ -3,6 +3,7 @@ import Modal from "../../components/common/Modal.jsx";
 import Icon from "../../components/Icon.jsx";
 import EmptyState from "../../components/common/EmptyState.jsx";
 import PrestamoForm from "./PrestamoForm.jsx";
+import SeguimientoPrestamo from "./SeguimientoPrestamo.jsx";
 import { today, iso, addDays, fmtDate } from "../../utils/dates.js";
 
 export default function Prestamos({ store, canManage, pushToast }) {
@@ -50,7 +51,7 @@ export default function Prestamos({ store, canManage, pushToast }) {
   };
 
   const marcarDevuelto = async (p) => {
-    await prestamos.update(p.idPrestamo, { ...p, estado: "devuelto" });
+    await prestamos.update(p.idPrestamo, { ...p, estado: "devuelto", fechaEntrega: iso(today) });
     const libro = libros.items.find((l) => l.idLibro === p.idLibro);
     if (libro) await libros.update(libro.idLibro, { ...libro, disponible: true });
     pushToast("success", "Devolución registrada.");
@@ -81,7 +82,7 @@ export default function Prestamos({ store, canManage, pushToast }) {
               <tr>
                 <th>Libro</th>
                 {canManage && <th>Usuario</th>}
-                <th>Prestado</th><th>Devolución</th><th>Estado</th>
+                <th>Prestado</th><th>Devolución</th><th>Estado</th><th>Seguimiento</th>
                 {canManage && <th></th>}
               </tr>
             </thead>
@@ -93,6 +94,7 @@ export default function Prestamos({ store, canManage, pushToast }) {
                   <td>{fmtDate(p.fechaPrestamo)}</td>
                   <td>{fmtDate(p.fechaDevolucion)}</td>
                   <td><span className={"stamp " + (p.vencido ? "vencido" : p.estado)}>{p.vencido ? "vencido" : p.estado}</span></td>
+                  <td><SeguimientoPrestamo prestamo={p} /></td>
                   {canManage && (
                     <td>
                       <div className="row-actions">

@@ -12,6 +12,7 @@ import Prestamos from "./features/prestamos/Prestamos.jsx";
 import Reservas from "./features/reservas/Reservas.jsx";
 import Recomendaciones from "./features/recomendaciones/Recomendaciones.jsx";
 import Notificaciones from "./features/notificaciones/Notificaciones.jsx";
+import Estadisticas from "./features/estadisticas/Estadisticas.jsx";
 import { useEntity } from "./hooks/useEntity.js";
 import { useAuth } from "./hooks/useAuth.js";
 import { useRecordatorios, RECORDATORIOS_KEY } from "./hooks/useRecordatorios.js";
@@ -41,6 +42,7 @@ const TITLES = {
   reservas: ["Reservas", "Solicitudes de apartado organizadas por estado"],
   recomendaciones: ["Recomendaciones", "Sugerencias calculadas a partir de calificaciones"],
   notificaciones: ["Notificaciones", "Avisos del sistema para el usuario en sesión"],
+  estadisticas: ["Estadísticas", "Cómo se usa la biblioteca: préstamos, lecturas y puntualidad"],
 };
 
 export default function App() {
@@ -147,12 +149,13 @@ export default function App() {
     { id: "prestamos", label: canSeeAll ? "Préstamos" : "Mis préstamos", icon: "exchange", count: store.prestamos.items.filter((p) => (canSeeAll ? p.estado === "solicitado" : p.estado === "activo" || p.estado === "solicitado")).length || undefined },
     { id: "reservas", label: canSeeAll ? "Reservas" : "Mis reservas", icon: "bookmark", count: store.reservas.items.filter((r) => r.estado !== "cancelada").length },
     { id: "recomendaciones", label: "Recomendaciones", icon: "sparkles" },
+    canSeeAll && { id: "estadisticas", label: "Estadísticas", icon: "chart" },
     { id: "notificaciones", label: "Notificaciones", icon: "bell", count: store.notificaciones.items.filter((n) => !n.leida && n.idUsuario === viewer?.idUsuario).length || undefined },
   ].filter(Boolean);
 
   useEffect(() => {
-    if (tab === "usuarios" && !canManageUsuarios) setTab("dashboard");
-  }, [tab, canManageUsuarios]);
+    if ((tab === "usuarios" && !canManageUsuarios) || (tab === "estadisticas" && !canSeeAll)) setTab("dashboard");
+  }, [tab, canManageUsuarios, canSeeAll]);
 
   // Modo live sin sesión activa: mostramos la pantalla de login en vez del panel.
   if (mode === "live" && !auth.user && auth.checking) {
@@ -198,8 +201,9 @@ export default function App() {
             )}
             {tab === "usuarios" && <Usuarios store={store} pushToast={pushToast} />}
             {tab === "prestamos" && <Prestamos store={store} viewer={viewer} canManage={canManagePrestamos} pushToast={pushToast} />}
-            {tab === "reservas" && <Reservas store={store} viewer={viewer} canManage={canManageReservas} pushToast={pushToast} />}
+            {tab === "reservas" && <Reservas store={store} todas={reservas.items} viewer={viewer} canManage={canManageReservas} pushToast={pushToast} />}
             {tab === "recomendaciones" && <Recomendaciones store={store} viewer={viewer} pushToast={pushToast} />}
+            {tab === "estadisticas" && canSeeAll && <Estadisticas store={store} />}
             {tab === "notificaciones" && <Notificaciones store={store} viewer={viewer} canSend={permissions.enviarNotificaciones(viewer?.rol)} pushToast={pushToast} />}
           </div>
         </div>

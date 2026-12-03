@@ -10,8 +10,21 @@ const COLS = [
   { id: "cancelada", label: "Canceladas" },
 ];
 
-export default function Reservas({ store, canManage, pushToast }) {
+/**
+ * Puesto de una reserva pendiente en la cola de su libro (1 = la siguiente en recibirlo) y cuántas hay.
+ * `todas` son las reservas de todos los usuarios: un lector solo ve las suyas en pantalla, pero su puesto
+ * depende también de las de los demás.
+ */
+export function puestoEnCola(reserva, todas) {
+  const cola = todas
+    .filter((r) => r.estado === "pendiente" && r.idLibro === reserva.idLibro)
+    .sort((a, b) => (a.fechaReserva === b.fechaReserva ? a.idReserva - b.idReserva : a.fechaReserva < b.fechaReserva ? -1 : 1));
+  return { puesto: cola.findIndex((r) => r.idReserva === reserva.idReserva) + 1, total: cola.length };
+}
+
+export default function Reservas({ store, todas, canManage, pushToast }) {
   const { reservas, usuarios, libros } = store;
+  const todasLasReservas = todas || reservas.items;
   const [creating, setCreating] = useState(false);
 
   const userName = (id) => usuarios.items.find((u) => u.idUsuario === id)?.nombre || "—";
@@ -44,6 +57,7 @@ export default function Reservas({ store, canManage, pushToast }) {
                   <div key={r.idReserva} className="res-card">
                     <div className="titulo">{bookTitle(r.idLibro)}</div>
                     <div className="meta">{canManage ? `${userName(r.idUsuario)} · ` : ""}{fmtDate(r.fechaReserva)}</div>
+                    {col.id === "pendiente" && <PuestoCola {...puestoEnCola(r, todasLasReservas)} propio={!canManage} />}
                     {canManage && (
                       <div className="actions">
                         {col.id === "pendiente" && (
@@ -76,5 +90,18 @@ export default function Reservas({ store, canManage, pushToast }) {
         </Modal>
       )}
     </>
+  );
+}
+
+function PuestoCola({ puesto, total, propio }) {
+  if (!puesto) return null;
+  const texto = propio
+    ? puesto === 1 ? "Eres el primero en la lista" : `Eres el ${puesto}.º en la lista`
+    : puesto === 1 ? `Siguiente en recibirlo${total > 1 ? ` · ${total} en cola` : ""}` : `Puesto ${puesto} de ${total} en la cola`;
+  return (
+    <div className={"cola-puesto" + (puesto === 1 ? " primero" : "")}>
+      <span className="cola-num" aria-hidden="true">{puesto}</span>
+      {texto}
+    </div>
   );
 }

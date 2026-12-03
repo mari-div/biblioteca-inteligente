@@ -20,6 +20,9 @@ public class Prestamo {
 
     private LocalDate fechaDevolucion;
 
+    // Día en que el libro se devolvió de verdad (fechaDevolucion es el plazo). Sirve para medir la puntualidad.
+    private LocalDate fechaEntrega;
+
     @Column(nullable = false, length = 20)
     private String estado;
 
@@ -64,6 +67,14 @@ public class Prestamo {
 
     public void setFechaDevolucion(LocalDate fechaDevolucion) {
         this.fechaDevolucion = fechaDevolucion;
+    }
+
+    public LocalDate getFechaEntrega() {
+        return fechaEntrega;
+    }
+
+    public void setFechaEntrega(LocalDate fechaEntrega) {
+        this.fechaEntrega = fechaEntrega;
     }
 
     public String getEstado() {
