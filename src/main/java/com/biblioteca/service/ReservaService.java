@@ -171,13 +171,19 @@ public class ReservaService {
     }
 
     private void validarSinDuplicados(Long idUsuario, Long idLibro) {
-        if (reservaRepository.existsByIdUsuarioAndIdLibroAndEstadoIn(idUsuario, idLibro, ACTIVAS)) {
-            throw new ReglaNegocioException("El usuario ya tiene una reserva activa de este libro");
+       if (reservaRepository.existsByIdUsuarioAndIdLibroAndEstadoIn(idUsuario, idLibro, ACTIVAS)) {
+           throw new ReglaNegocioException("El usuario ya tiene una reserva activa de este libro");
         }
-        if (prestamoRepository.existsByIdUsuarioAndIdLibroAndEstado(idUsuario, idLibro, PrestamoService.ACTIVO)) {
-            throw new ReglaNegocioException("El usuario ya tiene este libro en préstamo");
+
+       if (prestamoRepository.existsByIdUsuarioAndIdLibroAndEstado(idUsuario, idLibro, PrestamoService.ACTIVO)) {
+           throw new ReglaNegocioException("El usuario ya tiene este libro en préstamo");
+        }
+
+       if (prestamoRepository.existsByIdUsuarioAndIdLibroAndEstado(idUsuario, idLibro, PrestamoService.SOLICITADO)) {
+           throw new ReglaNegocioException("El usuario ya tiene una solicitud de préstamo de este libro");
         }
     }
+
 
     private void validarUsuario(Long idUsuario) {
         if (!usuarioRepository.existsById(idUsuario)) {

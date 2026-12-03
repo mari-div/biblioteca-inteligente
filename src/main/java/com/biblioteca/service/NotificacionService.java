@@ -1,5 +1,6 @@
 package com.biblioteca.service;
 
+import com.biblioteca.exception.RecursoNoEncontradoException;
 import com.biblioteca.model.Notificacion;
 import com.biblioteca.repository.NotificacionRepository;
 import org.springframework.context.ApplicationEventPublisher;
@@ -34,11 +35,23 @@ public class NotificacionService {
     }
 
     public Notificacion actualizar(Long id, Notificacion notificacion) {
-        notificacion.setIdNotificacion(id);
-        return notificacionRepository.save(notificacion);
+        Notificacion existente = notificacionRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe la notificación con id " + id
+                ));
+
+        existente.setMensaje(notificacion.getMensaje());
+        existente.setTipo(notificacion.getTipo());
+
+        return notificacionRepository.save(existente);
     }
 
     public void eliminar(Long id) {
-        notificacionRepository.deleteById(id);
+        Notificacion notificacion = notificacionRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe la notificación con id " + id
+                ));
+
+        notificacionRepository.delete(notificacion);
     }
 }
