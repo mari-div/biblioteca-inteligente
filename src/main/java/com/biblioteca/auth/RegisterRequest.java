@@ -16,7 +16,11 @@ public class RegisterRequest {
     private String email;
 
     @NotBlank(message = "La contraseña es obligatoria")
-    @Size(min = 6, max = 255, message = "La contraseña debe tener al menos 6 caracteres")
+    @Size(
+            min = 6,
+            max = 72,
+            message = "La contraseña debe tener entre 6 y 72 caracteres"
+    )
     private String password;
 
     public RegisterRequest() {
@@ -46,3 +50,4 @@ public class RegisterRequest {
         this.password = password;
     }
 }
+

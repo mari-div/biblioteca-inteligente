@@ -230,11 +230,15 @@ public class PrestamoService {
         libroRepository.findById(prestamo.getIdLibro()).ifPresent(reservaService::liberarLibro);
     }
 
+    
     private void validarFechas(LocalDate fechaPrestamo, LocalDate fechaDevolucion) {
-        if (fechaDevolucion != null && fechaDevolucion.isBefore(fechaPrestamo)) {
-            throw new ReglaNegocioException("La fecha de devolución no puede ser anterior a la del préstamo");
-        }
+    if (fechaDevolucion != null && !fechaDevolucion.isAfter(fechaPrestamo)) {
+        throw new ReglaNegocioException(
+                "La fecha de devolución debe ser posterior a la fecha del préstamo"
+        );
+       }
     }
+
 
     private void notificar(Long idUsuario, String mensaje) {
         Notificacion notificacion = new Notificacion();
@@ -243,4 +247,5 @@ public class PrestamoService {
         notificacion.setTipo("prestamo");
         notificacionRepository.save(notificacion);
     }
+    
 }
