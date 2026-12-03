@@ -1,0 +1,91 @@
+# Despliegue completo de Biblioteca Inteligente con Docker Compose.
+#
+#   navegador ──► frontend (Nginx :80, publicado en el puerto APP_PORT del equipo)
+#                     │  /api  (red "web")
+#                     ▼
+#                 backend (Spring Boot :8765, una o varias réplicas)
+#                     │  JDBC  (red "datos", interna)
+#                     ▼
+#                 db (PostgreSQL :5432) ──► volumen "datos-postgres"
+#
+# Uso:  cp .env.example .env   (y rellena los valores)
+#       docker compose up -d --build
+#       docker compose up -d --scale backend=3     (varias réplicas del backend)
+
+name: biblioteca-inteligente
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-DbBibliotecaInteligente}
+      POSTGRES_USER: ${POSTGRES_USER:-biblioteca}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en el archivo .env}
+    volumes:
+      # Volumen con nombre: los datos sobreviven aunque se borre o recree el contenedor.
+      - datos-postgres:/var/lib/postgresql/data
+    networks:
+      - datos
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # Sin "ports": la base de datos no es accesible desde fuera de Docker.
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: biblioteca-inteligente/backend:${APP_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-DbBibliotecaInteligente}
+      DB_USERNAME: ${POSTGRES_USER:-biblioteca}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en el archivo .env}
+      APP_DATOS_DEMO: ${APP_DATOS_DEMO:-true}
+      APP_DATOS_DEMO_PASSWORD: ${APP_DATOS_DEMO_PASSWORD:-demo1234}
+      SPRING_JPA_SHOW_SQL: "false"
+      TZ: ${TZ:-America/Lima}
+    depends_on:
+      db:
+        condition: service_healthy    # no arranca hasta que PostgreSQL acepte conexiones
+    networks:
+      - web
+      - datos
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+    # Sin "ports" ni container_name: así se puede escalar a varias réplicas
+    # (docker compose up -d --scale backend=3) y solo se accede a través de Nginx.
+
+  frontend:
+    build:
+      context: ./front-end
+      dockerfile: Dockerfile
+    image: biblioteca-inteligente/frontend:${APP_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8088}:80"
+    depends_on:
+      backend:
+        condition: service_healthy    # Nginx se publica cuando el backend ya responde
+    networks:
+      - web
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+networks:
+  # Red del frontend y el backend.
+  web:
+  # Red del backend y la base de datos. "internal": sin salida a Internet y el frontend no la ve.
+  datos:
+    internal: true
+
+volumes:
+  datos-postgres:

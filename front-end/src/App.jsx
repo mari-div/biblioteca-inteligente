@@ -49,7 +49,9 @@ export default function App() {
     readLocal("bi_theme", window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
   useEffect(() => { document.documentElement.setAttribute("data-theme", theme); writeLocal("bi_theme", theme); }, [theme]);
 
-  const [mode, setMode] = useState(() => readLocal("bi_mode", "demo"));
+  // Modo inicial: "demo" (datos de ejemplo en el navegador) salvo que el build diga otra cosa.
+  // La imagen Docker se compila con VITE_MODO_INICIAL=live para conectarse directamente al backend.
+  const [mode, setMode] = useState(() => readLocal("bi_mode", import.meta.env.VITE_MODO_INICIAL || "demo"));
   const [baseUrl, setBaseUrl] = useState(() => readLocal("bi_baseurl", "/api"));
   useEffect(() => writeLocal("bi_mode", mode), [mode]);
   useEffect(() => writeLocal("bi_baseurl", baseUrl), [baseUrl]);
