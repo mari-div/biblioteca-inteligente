@@ -8,9 +8,12 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
@@ -129,6 +132,24 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> manejarErrorInterno(
             Exception ex,
             HttpServletRequest request) {
+
+        // Este manejador atrapa cualquier excepción, también las que no son errores internos.
+        // Los "acceso denegado" (403), "no autenticado" (401) y las excepciones de Spring que ya
+        // traen su código (ResponseStatusException 400/401/409, ruta inexistente 404, método no
+        // permitido 405...) conservan ese código en vez de convertirse en un 500.
+        if (ex instanceof AccessDeniedException) {
+            return construir(HttpStatus.FORBIDDEN, "Acceso denegado", ex.getMessage(), request);
+        }
+        if (ex instanceof AuthenticationException) {
+            return construir(HttpStatus.UNAUTHORIZED, "No autenticado", ex.getMessage(), request);
+        }
+        if (ex instanceof org.springframework.web.ErrorResponse conEstado) {
+            HttpStatus estado = HttpStatus.valueOf(conEstado.getStatusCode().value());
+            String detalle = ex instanceof ResponseStatusException rse && rse.getReason() != null
+                    ? rse.getReason()
+                    : conEstado.getBody().getDetail();
+            return construir(estado, estado.getReasonPhrase(), detalle, request);
+        }
 
         logger.error(
                 "Error inesperado en la ruta: {}",
